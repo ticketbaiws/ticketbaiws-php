@@ -2,6 +2,17 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-11-28
+
+Cubre la especificación `openapi.json` 1.0.9.
+
+### Añadido
+- `consultarWebhook($codigo)` (GET `/webhooks/{codigo}/`) y `eliminarWebhook($codigo)` (DELETE `/webhooks/{codigo}/`).
+- Clase de un solo fichero: `webhook_consulta($codigo)` y `webhooks_baja($codigo)`.
+
+### Cambiado
+- Documentado que todos los avisos de webhook llevan en el JSON `codigo_webhook`, `nif` y `evento` (`cambio_estado` lo incluye desde el 28/11/2026). `Webhook::recibir()` ya tomaba el evento de la cabecera `X-TbaiWs-Topic`, así que no cambia nada para quien la use.
+
 ## [1.2.0] - 2026-11-22
 
 Cubre la especificación `openapi.json` 1.0.6.

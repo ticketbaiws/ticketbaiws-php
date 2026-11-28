@@ -301,4 +301,19 @@ class Client extends AbstractApi
     {
         return $this->peticion('GET', 'webhooks', $filtros);
     }
+
+    /** GET /webhooks/{codigo}/ — un webhook por su código (el de crearWebhook() o listarWebhooks()). */
+    public function consultarWebhook(string $codigo): Response
+    {
+        return $this->peticion('GET', 'webhooks/' . rawurlencode($codigo));
+    }
+
+    /**
+     * DELETE /webhooks/{codigo}/ — elimina el webhook. Usa el mismo entorno en
+     * el que se creó; si no existe devuelve ERROR («WEBHOOK Not Found»).
+     */
+    public function eliminarWebhook(string $codigo): Response
+    {
+        return $this->peticion('DELETE', 'webhooks/' . rawurlencode($codigo));
+    }
 }

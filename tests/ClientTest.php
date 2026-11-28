@@ -159,6 +159,13 @@ final class ClientTest extends TestCase
         $c->modificarWebhook('ab c', ['activo' => false]);
         $this->assertSame('https://api-test.ticketbaiws.eus/webhooks/ab%20c/', $this->http->ultima()['url']);
         $this->assertSame('PUT', $this->http->ultima()['method']);
+        $c->consultarWebhook('6904a3501884e');
+        $this->assertSame('GET', $this->http->ultima()['method']);
+        $this->assertSame('https://api-test.ticketbaiws.eus/webhooks/6904a3501884e/', $this->http->ultima()['url']);
+        $c->eliminarWebhook('6904a3501884e');
+        $this->assertSame('DELETE', $this->http->ultima()['method']);
+        $this->assertSame('https://api-test.ticketbaiws.eus/webhooks/6904a3501884e/', $this->http->ultima()['url']);
+        $this->assertNull($this->http->ultima()['body']);
     }
 
     public function testDocRepresentanteMultipart(): void

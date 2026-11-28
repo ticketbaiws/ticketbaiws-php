@@ -16,6 +16,13 @@
  *   if($tbai->get_last_result()!=="ERROR"){ ... } else { $errores = $r; }
  *
  * -------------------------------------------------------------------------
+ * Cambios v5 (openapi.json 1.0.9):
+ *  - webhook_consulta($codigo) (GET /webhooks/{codigo}/) y webhooks_baja($codigo)
+ *    (DELETE /webhooks/{codigo}/).
+ *  - Todos los avisos de webhook llevan en el JSON codigo_webhook, nif y evento
+ *    (cambio_estado, desde el 28/11/2026). El evento también va en la cabecera
+ *    X-TbaiWs-Topic.
+ *
  * Cambios v4 (openapi.json 1.0.6):
  *  - Clientes y productos de la herramienta de facturación: clientes_consulta(),
  *    cliente_consulta(), cliente_alta(), cliente_modificar(), productos_consulta()
@@ -375,7 +382,7 @@ class class_ticketbaiwsclient{
 		return $this->procesarRespuesta($this->callService("webhooks","POST",$datos));
 	}
 
-	/** PUT /webhooks/{codigo_webhook}/ — $datos: url, secret, solo_errores, activo. */
+	/** PUT /webhooks/{codigo_webhook}/ — $datos: url, secret, solo_errores, activo, eventos (array). */
 	function webhooks_modificar($codigo_webhook, $datos){
 		return $this->procesarRespuesta($this->callService("webhooks/".rawurlencode($codigo_webhook),"PUT",$datos));
 	}
@@ -387,6 +394,16 @@ class class_ticketbaiwsclient{
 	 */
 	function webhooks_consulta($datos=[]){
 		return $this->procesarRespuesta($this->callService("webhooks","GET",$datos));
+	}
+
+	/** GET /webhooks/{codigo_webhook}/ — un webhook por su código. */
+	function webhook_consulta($codigo_webhook){
+		return $this->procesarRespuesta($this->callService("webhooks/".rawurlencode($codigo_webhook),"GET",[]));
+	}
+
+	/** DELETE /webhooks/{codigo_webhook}/ — elimina el webhook (en el entorno en el que se creó). */
+	function webhooks_baja($codigo_webhook){
+		return $this->procesarRespuesta($this->callService("webhooks/".rawurlencode($codigo_webhook),"DELETE",[]));
 	}
 
 	/**

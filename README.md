@@ -323,6 +323,8 @@ $codigo = $w->getData('codigo');
 
 $tbai->modificarWebhook($codigo, ['activo' => false]);
 $tbai->listarWebhooks(['activo' => true]);
+$tbai->consultarWebhook($codigo);
+$tbai->eliminarWebhook($codigo);
 ```
 
 En el receptor, verifica la firma (`X-Tbaiws-Hmac-Sha256`) antes de procesar el aviso:
@@ -407,6 +409,7 @@ La clase antigua sigue incluida (`legacy/class_ticketbaiwsclient.php`) y se carg
 | `spfe_estados_alta($d)` | `spfe()->comunicarEstado($d)` (o `pago()`, `cobro()`...) |
 | `spfe_recibidas_consulta($d)` | `spfe()->recibidas($d)` |
 | `webhooks_alta($d)` | `crearWebhook($url, $secret, ...)` |
+| `webhooks_baja($codigo)` | `eliminarWebhook($codigo)` |
 | `webhooks_verificar_firma(...)` | `Webhook::verificarFirma(...)` |
 | `empresas_alta($d)` | `(new Cuenta(...))->crearEmpresa($d)` |
 
