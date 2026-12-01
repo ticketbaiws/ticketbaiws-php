@@ -16,6 +16,12 @@
  *   if($tbai->get_last_result()!=="ERROR"){ ... } else { $errores = $r; }
  *
  * -------------------------------------------------------------------------
+ * Cambios v6 (openapi.json 1.0.12):
+ *  - SII: sii_envios_consulta(), sii_recibidas_consulta(), sii_recibidas_alta()
+ *    y sii_recibidas_baja(). get_last_result() admite PARTIAL.
+ *  - Evento de webhook "sii_envio"; empresas_alta()/empresas_editar() admiten
+ *    "sii" (bool).
+ *
  * Cambios v5 (openapi.json 1.0.9):
  *  - webhook_consulta($codigo) (GET /webhooks/{codigo}/) y webhooks_baja($codigo)
  *    (DELETE /webhooks/{codigo}/).
@@ -175,7 +181,7 @@ class class_ticketbaiwsclient{
 		return $this->last_http_status;
 	}
 
-	/** "OK", "PENDING" o "ERROR" de la última llamada (ERROR también si la respuesta no se pudo interpretar). */
+	/** "OK", "PENDING", "PARTIAL" (lotes SII con alguna factura con error) o "ERROR" de la última llamada (ERROR también si la respuesta no se pudo interpretar). */
 	function get_last_result(){
 		return $this->last_result;
 	}
@@ -481,6 +487,36 @@ class class_ticketbaiwsclient{
 	}
 
 	// -----------------------------------------------------------------
+	// SII (Suministro Inmediato de Información). Solo para empresas con el
+	// SII activado. Los lotes devuelven una fila por factura; get_last_result()
+	// vale PARTIAL si alguna tiene error.
+	// -----------------------------------------------------------------
+
+	/**
+	 * GET /sii-envios/ — registros de los dos libros. $datos: libro
+	 * (emitidas|recibidas), id, serie, numero, factura, estado, desde, hasta,
+	 * limite, offset.
+	 */
+	function sii_envios_consulta($datos=[]){
+		return $this->procesarRespuesta($this->callService("sii-envios","GET",$datos));
+	}
+
+	/** GET /sii-recibidas/ — libro de recibidas; filtros de sii_envios_consulta() más nif_emisor. */
+	function sii_recibidas_consulta($datos=[]){
+		return $this->procesarRespuesta($this->callService("sii-recibidas","GET",$datos));
+	}
+
+	/** POST /sii-recibidas/ — $datos: facturas (1 a 1000, formato basado en lroe-recibidas), sincrono. */
+	function sii_recibidas_alta($datos){
+		return $this->procesarRespuesta($this->callService("sii-recibidas","POST",$datos));
+	}
+
+	/** DELETE /sii-recibidas/ — $datos: facturas (nif, pais, serie, num_factura, fecha), sincrono. */
+	function sii_recibidas_baja($datos){
+		return $this->procesarRespuesta($this->callService("sii-recibidas","DELETE",$datos));
+	}
+
+	// -----------------------------------------------------------------
 	// Empresas / Licencias (credenciales de la cuenta, solo producción)
 	// -----------------------------------------------------------------
 
@@ -532,8 +568,8 @@ class class_ticketbaiwsclient{
 	/**
 	 * Desempaqueta el sobre estándar {result, return, msg}: si la petición
 	 * falló (o la respuesta no se pudo interpretar) devuelve el mensaje de
-	 * error (o la respuesta cruda si no hay "msg"); si fue bien (OK o
-	 * PENDING), devuelve únicamente el contenido de "return".
+	 * error (o la respuesta cruda si no hay "msg"); si fue bien (OK,
+	 * PENDING o PARTIAL), devuelve únicamente el contenido de "return".
 	 * Usar get_last_result() para saber si fue error.
 	 */
 	private function procesarRespuesta($respuesta){
@@ -757,7 +793,7 @@ class class_ticketbaiwsclient{
 		}
 
 		$this->last_http_status = $httpStatus;
-		$this->last_result = (is_array($response) && isset($response["result"]) && in_array($response["result"], array("OK","PENDING"), true))
+		$this->last_result = (is_array($response) && isset($response["result"]) && in_array($response["result"], array("OK","PENDING","PARTIAL"), true))
 			? $response["result"] : "ERROR";
 		$this->full_response = $response;
 		return $response;

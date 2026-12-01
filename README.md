@@ -13,6 +13,7 @@ Ticketbai WS genera y firma el XML, lo encadena, lo envía a Hacienda y te devue
 - **Clientes y productos** de la herramienta de facturación del área privada.
 - **Factura electrónica B2B** (Ley Crea y Crece, SPFE de la AEAT): pagos, cobros, rechazos e impagos y facturas recibidas.
 - **LROE de Batuz** (Bizkaia): facturas recibidas, gastos sin factura y criterio de caja.
+- **SII**: estado del libro de emitidas y envío de facturas recibidas (AEAT, Araba y Gipuzkoa).
 - **Webhooks** con verificación de firma HMAC.
 - Gestión de **empresas y licencias** para integradores.
 - Sin dependencias: solo `ext-curl` y `ext-json`. **PHP 7.2 a 8.5**.
@@ -29,6 +30,7 @@ Ticketbai WS genera y firma el XML, lo encadena, lo envía a Hacienda y te devue
 - [Clientes y productos](#clientes-y-productos)
 - [Factura electrónica B2B (SPFE)](#factura-electrónica-b2b-spfe)
 - [LROE de Batuz (Bizkaia)](#lroe-de-batuz-bizkaia)
+- [SII](#sii)
 - [Webhooks](#webhooks)
 - [Empresas y licencias (integradores)](#empresas-y-licencias-integradores)
 - [Opciones del cliente](#opciones-del-cliente)
@@ -91,8 +93,8 @@ Todos los métodos devuelven un `TicketbaiWS\Response` con el sobre `{ result, r
 
 | Método | Devuelve |
 |---|---|
-| `getResult()` | `OK`, `PENDING` (Verifactu: aceptada y en cola) o `ERROR` |
-| `isOk()`, `isPending()`, `isError()` | — |
+| `getResult()` | `OK`, `PENDING` (Verifactu: aceptada y en cola), `PARTIAL` (lote SII con alguna factura con error) o `ERROR` |
+| `isOk()`, `isPending()`, `isPartial()`, `isError()` | — |
 | `isSuccess()` | `true` con `OK` o `PENDING` |
 | `getData($campo = null, $porDefecto = null)` | el contenido de `return`, o uno de sus campos |
 | `getMessage()` | `msg` tal cual: `null`, texto, XML de Hacienda o lista |
@@ -304,6 +306,38 @@ $compras = $tbai->lroeRecibidas()->consultar(['ejercicio' => 2026, 'nif' => 'B01
 
 `$tbai->epigrafes()` devuelve el catálogo de epígrafes del IAE.
 
+## SII
+
+Suministro Inmediato de Información. Solo para empresas con el SII activado (`Cuenta::activarSii()`):
+
+- **Libro de emitidas** (SII de la AEAT, territorio común o empresas vascas con normativa estatal): Ticketbai WS declara automáticamente las facturas creadas con `crearFactura()`. Tú solo consultas su estado.
+- **Libro de recibidas** (SII de la AEAT, de Araba o de Gipuzkoa, según dónde tribute la empresa): envías las facturas de tus proveedores. En Bizkaia se usa el [LROE](#lroe-de-batuz-bizkaia).
+
+```php
+use TicketbaiWS\Resource\Sii;
+
+$sii = $tbai->sii();
+
+$r = $sii->enviarRecibidas([[
+    'fecha' => '20/11/2026', 'fecha_registro_contable' => '24/11/2026',
+    'nombre_social' => 'Proveedor S.L.', 'nif' => 'B01000017',
+    'serie' => 'A', 'num_factura' => '2026-0715', 'importe_total' => 121.00,
+    'bases' => [['base_imponible' => 100.00, 'tipo_iva' => 21, 'cuota_deducible' => 21.00]],
+]], $sincrono = false);
+
+if ($r->isPartial()) {
+    foreach ($r->getData() as $fila) {
+        if ($fila['result'] === 'ERROR') { /* $fila['errores'] */ }
+    }
+}
+
+$sii->recibidas(['estado' => Sii::INCORRECTO]);
+$sii->emitidas(['desde' => '01/11/2026', 'hasta' => '30/11/2026']);
+$sii->bajaRecibidas([['nif' => 'B01000017', 'serie' => 'A', 'num_factura' => '2026-0715', 'fecha' => '20/11/2026']]);
+```
+
+Los envíos salen en unos minutos; con `$sincrono = true` se envían en la misma llamada y cada fila trae `estado` y `csv`. Para enterarte del resultado sin consultar, suscribe un webhook a `sii_envio`.
+
 ## Webhooks
 
 Recibe un aviso cada vez que cambia el estado de una factura (por ejemplo, de PENDING a OK o ERROR). Cada entorno (pruebas y producción) tiene sus propios webhooks.
@@ -314,6 +348,7 @@ Recibe un aviso cada vez que cambia el estado de una factura (por ejemplo, de PE
 | `spfe_envio` | Resultado del envío de una factura a la SPFE |
 | `spfe_estado` | Resultado de un pago, cobro, rechazo o impago comunicado |
 | `spfe_recibida` | Factura nueva recibida de un proveedor (se avisa aunque el webhook sea `solo_errores`) |
+| `sii_envio` | Resultado definitivo de un registro del SII (emitidas o recibidas) |
 
 ```php
 use TicketbaiWS\Webhook;
@@ -365,6 +400,7 @@ $r = $cuenta->crearEmpresa([
 
 $cuenta->editarEmpresa('B89670855', ['email' => 'facturas@micliente.com']);
 $cuenta->activarSpfe('B89670855');   // factura electrónica B2B (Ley Crea y Crece)
+$cuenta->activarSii('B89670855');    // SII (no en Bizkaia: allí el LROE ya incluye el SII)
 $cuenta->listarEmpresas();
 $cuenta->crearLicencia($plan, $cantidad = 1, $meses = 12, 'anual');
 $cuenta->listarLicencias();
@@ -408,6 +444,7 @@ La clase antigua sigue incluida (`legacy/class_ticketbaiwsclient.php`) y se carg
 | `lroe_recibidas_alta($d)` | `lroeRecibidas()->alta($d)` |
 | `spfe_estados_alta($d)` | `spfe()->comunicarEstado($d)` (o `pago()`, `cobro()`...) |
 | `spfe_recibidas_consulta($d)` | `spfe()->recibidas($d)` |
+| `sii_recibidas_alta($d)` | `sii()->enviarRecibidas($facturas)` |
 | `webhooks_alta($d)` | `crearWebhook($url, $secret, ...)` |
 | `webhooks_baja($codigo)` | `eliminarWebhook($codigo)` |
 | `webhooks_verificar_firma(...)` | `Webhook::verificarFirma(...)` |

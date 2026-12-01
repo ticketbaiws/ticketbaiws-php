@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.4.0] - 2026-12-01
+
+Cubre la especificación `openapi.json` 1.0.12.
+
+### Añadido
+- SII: `$client->sii()` con `emitidas()`, `recibidas()`, `registros()`, `enviarRecibidas()` y `bajaRecibidas()`, y constantes de estado (`Sii::CORRECTO`, `Sii::INCORRECTO`...).
+- `Response::PARTIAL` e `isPartial()`: resultado de los lotes del SII con alguna factura con error.
+- Evento de webhook `Webhook::EVENTO_SII_ENVIO` (`sii_envio`), incluido en `Webhook::EVENTOS`.
+- `Cuenta::activarSii()`.
+- Clase de un solo fichero: `sii_envios_consulta()`, `sii_recibidas_consulta()`, `sii_recibidas_alta()` y `sii_recibidas_baja()`; `get_last_result()` admite `PARTIAL`.
+
+### Cambiado
+- `isSuccess()` devuelve `true` solo con `OK` o `PENDING` (antes, cualquier resultado que no fuera `ERROR`; hasta ahora no había otro). `PARTIAL` no cuenta como éxito.
+
 ## [1.3.0] - 2026-11-28
 
 Cubre la especificación `openapi.json` 1.0.9.

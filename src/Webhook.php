@@ -12,7 +12,7 @@ use TicketbaiWS\Exception\WebhookException;
  * X-TbaiWs-Environment indica el entorno (test o real).
  *
  *   $aviso = \TicketbaiWS\Webhook::recibir('mi-secret');   // lanza WebhookException si la firma no vale
- *   $aviso['evento'];  // cambio_estado, spfe_envio, spfe_estado o spfe_recibida
+ *   $aviso['evento'];  // cambio_estado, spfe_envio, spfe_estado, spfe_recibida o sii_envio
  *   $aviso['datos'];   // cuerpo decodificado
  */
 final class Webhook
@@ -29,8 +29,10 @@ final class Webhook
     const EVENTO_SPFE_ESTADO = 'spfe_estado';
     /** SPFE: factura nueva recibida de un proveedor (campos de una fila de spfe()->recibidas()). */
     const EVENTO_SPFE_RECIBIDA = 'spfe_recibida';
+    /** SII: resultado definitivo de un registro (libro emitidas o recibidas, territorio, operacion, estado OK|ACEPTADO_CON_ERRORES|ERROR, csv, errores). */
+    const EVENTO_SII_ENVIO = 'sii_envio';
 
-    const EVENTOS = [self::EVENTO_CAMBIO_ESTADO, self::EVENTO_SPFE_ENVIO, self::EVENTO_SPFE_ESTADO, self::EVENTO_SPFE_RECIBIDA];
+    const EVENTOS = [self::EVENTO_CAMBIO_ESTADO, self::EVENTO_SPFE_ENVIO, self::EVENTO_SPFE_ESTADO, self::EVENTO_SPFE_RECIBIDA, self::EVENTO_SII_ENVIO];
 
     private function __construct()
     {

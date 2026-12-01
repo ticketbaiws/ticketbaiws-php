@@ -5,6 +5,7 @@ namespace TicketbaiWS;
 use TicketbaiWS\Resource\Clientes;
 use TicketbaiWS\Resource\LroeRegistro;
 use TicketbaiWS\Resource\Productos;
+use TicketbaiWS\Resource\Sii;
 use TicketbaiWS\Resource\Spfe;
 
 /**
@@ -255,6 +256,19 @@ class Client extends AbstractApi
     public function spfe(): Spfe
     {
         return new Spfe($this);
+    }
+
+    // -----------------------------------------------------------------
+    // SII (Suministro Inmediato de Información)
+    // -----------------------------------------------------------------
+
+    /**
+     * SII: ->emitidas(), ->recibidas(), ->registros(), ->enviarRecibidas(),
+     * ->bajaRecibidas(). Solo para empresas con el SII activado.
+     */
+    public function sii(): Sii
+    {
+        return new Sii($this);
     }
 
     // -----------------------------------------------------------------

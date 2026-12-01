@@ -24,7 +24,7 @@ class Cuenta extends AbstractApi
      * POST /empresas/ — obligatorios: nombre_social, nif, direccion, poblacion,
      * provincia, cp, diputacion (ver Diputacion::*). Opcionales: id_licencia,
      * nombre_comercial, email, web, epigrafe (autónomos, CB y SC de Bizkaia),
-     * spfe (bool: envío de facturas B2B a la SPFE, Ley Crea y Crece).
+     * spfe (bool: envío de facturas B2B a la SPFE, Ley Crea y Crece), sii (bool: ver activarSii()).
      *
      * @param array<string,mixed> $empresa
      */
@@ -35,7 +35,8 @@ class Cuenta extends AbstractApi
 
     /**
      * PUT /empresas/{nif}/ — campos editables: nombre_social, nombre_comercial,
-     * direccion, poblacion, provincia, cp, email, web, epigrafe, autorenovacion.
+     * direccion, poblacion, provincia, cp, email, web, epigrafe, autorenovacion (bool),
+     * spfe (bool), sii (bool).
      *
      * @param array<string,mixed> $cambios
      */
@@ -62,6 +63,19 @@ class Cuenta extends AbstractApi
     public function activarSpfe(string $nif, bool $activar = true): Response
     {
         return $this->editarEmpresa($nif, ['spfe' => $activar]);
+    }
+
+    /**
+     * Activa o desactiva el SII. Se declaran las facturas desde ese día.
+     * Territorio común: libro de emitidas y de recibidas en el SII de la AEAT
+     * (las facturas dejan de enviarse a Verifactu). Araba y Gipuzkoa: solo
+     * recibidas, al SII foral. En Bizkaia no se activa (el LROE ya incluye el
+     * SII); las empresas vascas con normativa estatal lo activan por soporte.
+     * Comprueba getData()['sii'] y el mensaje: si no se ha activado, msg dice por qué.
+     */
+    public function activarSii(string $nif, bool $activar = true): Response
+    {
+        return $this->editarEmpresa($nif, ['sii' => $activar]);
     }
 
     /** POST /licencias/ — $modalidad: "mensual" o "anual". */

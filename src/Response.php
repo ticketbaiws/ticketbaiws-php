@@ -5,7 +5,8 @@ namespace TicketbaiWS;
 /**
  * Respuesta de la API: sobre { result, return, msg }.
  *
- * result vale OK, PENDING (Verifactu: aceptada y en cola de envío) o ERROR.
+ * result vale OK, PENDING (Verifactu: aceptada y en cola de envío), PARTIAL
+ * (lotes del SII con alguna factura con error; cada fila trae su result) o ERROR.
  * Decide siempre por result, no por el código HTTP.
  *
  * Implementa ArrayAccess para poder seguir usando $r['result'], $r['return']
@@ -15,6 +16,7 @@ final class Response implements \ArrayAccess, \JsonSerializable
 {
     const OK = 'OK';
     const PENDING = 'PENDING';
+    const PARTIAL = 'PARTIAL';
     const ERROR = 'ERROR';
 
     /** @var string */
@@ -46,7 +48,7 @@ final class Response implements \ArrayAccess, \JsonSerializable
     {
         $json = json_decode($body, true);
         if (is_array($json) && isset($json['result'])) {
-            $result = in_array($json['result'], [self::OK, self::PENDING], true) ? $json['result'] : self::ERROR;
+            $result = in_array($json['result'], [self::OK, self::PENDING, self::PARTIAL], true) ? $json['result'] : self::ERROR;
             return new self(
                 $result,
                 array_key_exists('return', $json) ? $json['return'] : null,
@@ -66,7 +68,7 @@ final class Response implements \ArrayAccess, \JsonSerializable
         return new self(self::ERROR, null, $msg, $status, $body);
     }
 
-    /** OK, PENDING o ERROR. */
+    /** OK, PENDING, PARTIAL o ERROR. */
     public function getResult(): string
     {
         return $this->result;
@@ -82,10 +84,16 @@ final class Response implements \ArrayAccess, \JsonSerializable
         return $this->result === self::PENDING;
     }
 
-    /** OK o PENDING: la API ha aceptado la petición. */
+    /** PARTIAL: lote en el que alguna factura tiene error (revisa el result de cada fila de getData()). */
+    public function isPartial(): bool
+    {
+        return $this->result === self::PARTIAL;
+    }
+
+    /** OK o PENDING: la API ha aceptado la petición entera (PARTIAL no cuenta como éxito). */
     public function isSuccess(): bool
     {
-        return $this->result !== self::ERROR;
+        return $this->result === self::OK || $this->result === self::PENDING;
     }
 
     public function isError(): bool
